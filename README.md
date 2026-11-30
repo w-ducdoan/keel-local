@@ -11,7 +11,7 @@ This is Keel's **portfolio-free edition**: market data and company research only
 | any ticker | A security window with a function strip, Bloomberg style. Type `TOST`, then `GP`, `FA` or `RV`, or `TOST FA` in one step |
 | `DES` | The equity Launchpad: profile, analysts (`ANR`), corporate actions (`CACS`), relative value (`RV`), estimates (`EE`), holders (`HDS`), insiders (`INS`), supply chain (`SPLC`), company news (`CN`), all in one page |
 | `GP` | Price chart with ranges, compare against other tickers, and point-to-point measure. **Double-click any point to see why it moved**: the move against SPY, volume, the headlines around that day and the SEC filings |
-| `FA` | Full financial statements from SEC XBRL filings (US GAAP and IFRS), annual and quarterly, with ratios and valuation |
+| `FA` | Full annual and quarterly SEC financial statements, ratios, valuation and reported revenue by product, business segment and geography where the filing discloses it |
 | `CN` | Company news back up to two years (LATEST, 1W, 1M to 2Y, or any number of days) |
 | `N` | News reader: the market wire by topic, with a look-back from 1 day to 1 month |
 | `MAP` | S&P 500 heat map: size is market cap, color is the move over the period |
