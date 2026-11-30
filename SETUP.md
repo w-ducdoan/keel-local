@@ -17,7 +17,7 @@ python -m venv .venv
 
 ## Install with an AI coding assistant
 
-Use a coding-assistant mode that can access the relative's local terminal and files. A chat-only assistant can explain the steps but cannot clone or run software on that computer. Since the repository is private, the relative must first be invited to it and signed in to GitHub on the computer.
+Use a coding-assistant mode that can access the relative's local terminal and files. A chat-only assistant can explain the steps but cannot clone or run software on that computer. The repository is public, so anyone can clone it without an invitation. GitHub sign-in may still be needed if they hit GitHub's unauthenticated download limits.
 
 They can give the assistant this prompt (without pasting any credentials into the chat):
 
