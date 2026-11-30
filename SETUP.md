@@ -15,6 +15,28 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
+## Install with an AI coding assistant
+
+Use a coding-assistant mode that can access the relative's local terminal and files. A chat-only assistant can explain the steps but cannot clone or run software on that computer. Since the repository is private, the relative must first be invited to it and signed in to GitHub on the computer.
+
+They can give the assistant this prompt (without pasting any credentials into the chat):
+
+```text
+Install and run the portfolio-free Keel app from https://github.com/w-ducdoan/keel-local on this computer. Use Python 3.12 or newer, create a local .venv, install requirements.txt, and run run.py from the repository folder. Keep it bound to localhost; do not expose it to the network. Do not connect Robinhood, import a portfolio, or add portfolio data. For SEC filings, explain that I must set my own contact email locally. A FRED API key is optional. Never ask me to paste an email or API key into this chat, and do not read, print, or commit values from .secrets/. If a credential is needed, pause and tell me how to enter it locally. After startup, open http://localhost:6870 and report whether it responds.
+```
+
+## Enter credentials on this computer
+
+Do not send the SEC contact or FRED key to the assistant. In PowerShell, from the cloned repository folder, create the ignored secrets folder and open the files locally:
+
+```powershell
+New-Item -ItemType Directory -Force .secrets | Out-Null
+Set-Content -Path .secrets\sec_user_agent -Value ""
+notepad .secrets\sec_user_agent
+```
+
+Enter a descriptive application name and your contact email in Notepad, save, and close it. For example: `Keel local research Your Name you@example.com`. This contact string is required for SEC-powered data; it is not an SEC API key or account.
+
 ## SEC filings and financial statements
 
 SEC data requires a descriptive contact in Keel's request `User-Agent`; **this is an email/contact string, not an API key or an EDGAR account**. Set your own name and email. The SEC's [automated access guidance](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data) describes the contact requirement.
@@ -51,6 +73,15 @@ Or save it for future PowerShell windows:
 ```
 
 After setting it permanently, open a new PowerShell window. Keep your key out of Git; `.env`, `.secrets/`, and local `data/` are ignored by this repository.
+
+You can also store your own key locally instead of setting an environment variable:
+
+```powershell
+Set-Content -Path .secrets\fred_api_key -Value ""
+notepad .secrets\fred_api_key
+```
+
+Paste the key into Notepad, save, and close it. Keel reads this ignored file. Do not paste the key into the coding-assistant chat or a tracked project file.
 
 ## Other data sources
 
