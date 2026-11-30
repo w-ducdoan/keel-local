@@ -41,6 +41,8 @@ $env:FRED_API_KEY = "your key"
 
 Then open http://localhost:6870.
 
+See [SETUP.md](SETUP.md) for SEC contact setup, optional FRED configuration, and a list of credentials this local edition does not need.
+
 SEC.gov asks every automated user to put a contact email in their requests, which is what `KEEL_SEC_CONTACT` is for.
 Without it, the FA, filings, 13F and event pages say so and the rest still works.
 
