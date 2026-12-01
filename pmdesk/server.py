@@ -148,6 +148,21 @@ def create_app(start_loop: bool = True) -> FastAPI:
             out = {"symbol": symbol, "range": rng, "points": [], "note": f"Data source failed: {e}"}
         return JSONResponse(clean_json(out))
 
+    @app.get("/api/ohlc")
+    def get_ohlc(symbol: str, interval: str = "1d", prepost: bool = False) -> JSONResponse:
+        """GPC technical chart: OHLCV bars plus indicators. interval = 1m 5m 15m 30m 1h 1d 1wk."""
+        from . import technicals
+        if interval not in technicals.INTERVALS:
+            raise HTTPException(400, "interval must be one of " + ", ".join(technicals.INTERVALS))
+        sym = symbol.strip().upper()
+        if not re.fullmatch(r"[A-Z0-9^=.\-]{1,20}", sym):
+            raise HTTPException(400, "Not a ticker")
+        try:
+            out = technicals.load(sym, interval, prepost)
+        except Exception as e:  # network or parsing failure: say so in the chart
+            out = {"symbol": sym, "interval": interval, "bars": [], "note": f"Data source failed: {e}"}
+        return JSONResponse(clean_json(out))
+
     mkts = Markets(cfg.settings)
 
     def mkts_snapshot(fresh: bool = False) -> dict[str, Any]:

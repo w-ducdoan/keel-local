@@ -470,3 +470,11 @@ mark.trm.on { background: var(--amber); color: #000; }
 .mdbar { display: flex; height: 16px; margin: 2px 0 8px; font-size: 10px; color: #000; overflow: hidden; }
 .mdbar div { white-space: nowrap; overflow: hidden; padding-left: 4px; line-height: 16px; }
 .mdtbl { margin-top: 8px; }
+
+/* GPC technical chart */
+.gpcbar .gpcsep { width: 8px; }
+.gpcbar button:disabled { opacity: .35; cursor: default; }
+.gpcplot { position: relative; height: 400px; margin-top: 3px; }
+.gpcplot .gpcmsg { position: absolute; top: 40%; left: 0; right: 0; text-align: center; z-index: 3; }
+.gpcleg { position: absolute; top: 2px; left: 4px; z-index: 3; pointer-events: none; font-size: 10px; line-height: 1.45; background: rgba(0,0,0,.6); padding: 0 4px; }
+.gpcleg b { font-weight: normal; color: var(--txt); }

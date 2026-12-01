@@ -29,7 +29,7 @@ def enabled() -> bool:
 
 # GET routes a public visitor may use. Everything else (and every POST) answers 404.
 ALLOW = [
-    r"/api/state", r"/api/series", r"/api/markets", r"/api/lookup(/more)?", r"/api/news", r"/api/cnrange/[^/]+",
+    r"/api/state", r"/api/series", r"/api/ohlc", r"/api/markets", r"/api/lookup(/more)?", r"/api/news", r"/api/cnrange/[^/]+",
     r"/api/why/[^/]+", r"/api/equity/[^/]+/card", r"/api/equity/[^/]+/(des|anr|cacs|rv|fa|ee|hds|ins|cn|flags|splc)",
     r"/api/splc/[^/]+", r"/api/13f", r"/api/13f/funds/search", r"/api/13f/fund/[^/]+", r"/api/heatmap", r"/api/eventfeed",
     r"/api/calendar", r"/api/sec/[^/]+", r"/api/rv/[^/]+/history", r"/api/screens", r"/api/screen/verify/[^/]+",

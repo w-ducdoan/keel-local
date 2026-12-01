@@ -5,7 +5,7 @@ from pmdesk import public
 
 
 def test_allowlist():
-    ok = ["/api/state", "/api/series", "/api/lookup", "/api/lookup/more", "/api/news", "/api/why/TOST", "/api/cnrange/TOST",
+    ok = ["/api/state", "/api/series", "/api/ohlc", "/api/lookup", "/api/lookup/more", "/api/news", "/api/why/TOST", "/api/cnrange/TOST",
           "/api/equity/TOST/card", "/api/equity/TOST/fa", "/api/equity/TOST/splc", "/api/13f/fund/1067983", "/api/heatmap", "/", "/static/js/core.js"]
     for p in ok:
         assert public.allowed("GET", p), p

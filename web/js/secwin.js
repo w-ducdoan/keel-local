@@ -7,7 +7,9 @@
 
 // code -> [name, section(s) it loads from /api/equity/<t>/<section>, stock only?]
 const SECFN = {
-  DES: ["Description", null, false], GP: ["Price chart", null, false], FA: ["Financial analysis", ["fa"], true],
+  DES: ["Description", null, false], GP: ["Price chart", null, false],
+  GPC: ["Technical chart: candles, volume, indicators, 1-minute to weekly bars", null, false],
+  GIP: ["Intraday technical chart (GPC on 1-minute bars)", null, false], FA: ["Financial analysis", ["fa"], true],
   SI: ["Short interest history", null, true], RV: ["Relative valuation", ["rv"], true], ERN: ["Earnings: implied move vs history", ["ern"], true],
   TRAN: ["Earnings call transcript", ["tran"], true],
   EE: ["Earnings estimates", ["ee"], true], ANR: ["Analyst recommendations", ["anr"], true], HDS: ["Holders", ["hds"], false],
@@ -16,8 +18,8 @@ const SECFN = {
   MODEL: ["Your model, broken down: value build-up, drivers, flags", ["model"], true],
 };
 const CLASS_FNS = {
-  Equity: ["DES", "GP", "FA", "RV", "ERN", "TRAN", "EE", "ANR", "SI", "HDS", "INS", "SPLC", "CN", "CACS", "THESIS", "MODEL"],
-  Fund: ["DES", "GP", "HDS", "CN"], Index: ["DES", "GP"], Curncy: ["DES", "GP"], Comdty: ["DES", "GP"], Crypto: ["DES", "GP"],
+  Equity: ["DES", "GP", "GPC", "FA", "RV", "ERN", "TRAN", "EE", "ANR", "SI", "HDS", "INS", "SPLC", "CN", "CACS", "THESIS", "MODEL"],
+  Fund: ["DES", "GP", "GPC", "HDS", "CN"], Index: ["DES", "GP", "GPC"], Curncy: ["DES", "GP", "GPC"], Comdty: ["DES", "GP", "GPC"], Crypto: ["DES", "GP", "GPC"],
   "Index · FRED": ["DES", "GP"],
 };
 const CLASS_OF = { EQUITY: "Equity", ETF: "Fund", MUTUALFUND: "Fund", INDEX: "Index", CURRENCY: "Curncy", FUTURE: "Comdty", CRYPTOCURRENCY: "Crypto" };
@@ -30,7 +32,7 @@ const secKey = (t) => "SEC:" + t;
 function secFits(code, t = LOADED) {
   if (!t || !SECFN[code]) return false;
   const cls = WINS[secKey(t)]?.cls || (isFred(t) ? "Index · FRED" : "Equity");
-  return (CLASS_FNS[cls] || []).includes(code);
+  return (CLASS_FNS[cls] || []).includes(code === "GIP" ? "GPC" : code);  // GIP: GPC on 1-minute bars, kept off the strip
 }
 const isFred = (t) => t.startsWith("FRED:");
 async function secClass(t) {
@@ -95,6 +97,8 @@ function secPaint(key) {
     if (w.cls === "Equity") loadEq(t, "des");
   } else if (fn === "GP") {
     html = chartSlot(t, "sw-gp", 360, "1Y");
+  } else if (fn === "GPC" || fn === "GIP") {
+    html = gpcSlot(t, fn === "GIP" ? "1m" : null);
   } else if (fn === "SI") {
     html = siWinBody(t, w.opt?.what || "pct");
   } else if (fn === "ALT" && typeof altWinBody === "function") {
@@ -107,6 +111,7 @@ function secPaint(key) {
   body.innerHTML = secStrip(w) + (w.opt?.act && typeof actBanner === "function" ? actBanner(w.opt.act) : "") + `<div class="secbody">${html}</div>`;
   body.scrollTop = 0;
   hydrate(body);
+  gpcMount(body);
   fillCards(body);
 }
 /** A DES section finished loading (or a tab inside it changed): redraw it in every window showing it. */
