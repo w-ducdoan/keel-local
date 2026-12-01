@@ -96,7 +96,7 @@ function secPaint(key) {
     html = q + (w.cls === "Equity" ? `<div class="sec2">PROFILE · KEY STATS</div><div data-weq="des" data-wt="${esc(t)}">${desBody("des", t)}</div>` : "");
     if (w.cls === "Equity") loadEq(t, "des");
   } else if (fn === "GP") {
-    html = chartSlot(t, "sw-gp", 360, "1Y");
+    html = chartSlot(t, "sw-gp", 360, "1Y", true);
   } else if (fn === "GPC" || fn === "GIP") {
     html = gpcSlot(t, fn === "GIP" ? "1m" : null);
   } else if (fn === "SI") {

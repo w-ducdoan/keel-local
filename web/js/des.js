@@ -470,7 +470,7 @@ function pageSec() {
         <button class="mini" onclick="loadSec('${esc(t)}', true)">Reload</button></span></div></div></div>`;
   const panels = DES_PANELS.map(([s, code, lab, , span]) =>
     `<div class="p des" data-pid="${code}" data-span="${span}" data-h="360" data-sec="${s}"><h3>${code} <i>${esc(lab)}</i></h3><div class="pb" data-eq="${s}">${desBody(s, t)}</div></div>`).join("");
-  const gp = `<div class="p des" data-pid="GP" data-span="8" data-sec="gp"><h3>GP <i>price · <span class="amb">E</span> earnings <span class="pos">▲</span><span class="neg">▼</span> up/downgrades · D dividends · I insiders</i></h3><div class="pb">${chartSlot(t, "des-gp", 280, "1Y")}</div></div>`;
+  const gp = `<div class="p des" data-pid="GP" data-span="8" data-sec="gp"><h3>GP <i>price · <span class="amb">E</span> earnings <span class="pos">▲</span><span class="neg">▼</span> up/downgrades · D dividends · I insiders</i></h3><div class="pb">${chartSlot(t, "des-gp", 280, "1Y", true)}</div></div>`;
   const pos = `<div class="p des" data-pid="POSITION" data-span="4" data-sec="pos"><h3>POSITION · RESEARCH <i>${posBy(t) ? "held" : watchBy(t) ? "watchlist" : "not held"}</i></h3><div class="pb" data-eq="pos">${bodyPos(t)}</div></div>`;
   return `<div class="grid">${header}${panels}${gp}${pos}</div>`;
 }

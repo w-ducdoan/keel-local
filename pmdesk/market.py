@@ -13,18 +13,22 @@ import yfinance as yf
 log = logging.getLogger("pmdesk.market")
 
 
-def _close_frame(df: pd.DataFrame, symbols: list[str]) -> pd.DataFrame:
-    """Return a Close-price frame with one column per symbol, whatever shape yfinance returns."""
+def _close_frame(df: pd.DataFrame, symbols: list[str], field: str = "Close") -> pd.DataFrame:
+    """Return a Close-price frame (or another field, e.g. Volume) with one column per symbol, whatever shape yfinance returns."""
     if df is None or df.empty:
         return pd.DataFrame()
     if isinstance(df.columns, pd.MultiIndex):
         lvl0 = df.columns.get_level_values(0)
-        if "Close" in lvl0:
-            out = df["Close"]
-        else:  # group_by="ticker"
-            out = df.xs("Close", axis=1, level=1)
+        if field in lvl0:
+            out = df[field]
+        elif field in df.columns.get_level_values(1):  # group_by="ticker"
+            out = df.xs(field, axis=1, level=1)
+        else:
+            return pd.DataFrame()
     else:
-        out = df[["Close"]].rename(columns={"Close": symbols[0]})
+        if field not in df.columns:
+            return pd.DataFrame()
+        out = df[[field]].rename(columns={field: symbols[0]})
     if isinstance(out, pd.Series):
         out = out.to_frame(symbols[0])
     return out

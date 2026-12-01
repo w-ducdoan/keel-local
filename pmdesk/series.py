@@ -45,13 +45,18 @@ def _cached(key: tuple[str, str], ttl: int, build) -> dict[str, Any]:
 
 
 def _summary(symbol: str, rng: str, interval: str, s: pd.Series, note: str | None = None,
-             base: float | None = None) -> dict[str, Any]:
-    """base = the value to measure change from (prior close for 1D); defaults to the first point."""
+             base: float | None = None, volume: pd.Series | None = None) -> dict[str, Any]:
+    """base = the value to measure change from (prior close for 1D); defaults to the first point.
+    volume, when given, comes back as "volumes": one number per point (0 where the source has none)."""
     s = s.dropna()
     if s.empty:
         return {"symbol": symbol, "range": rng, "interval": interval, "points": [], "note": note or "No data for this range."}
     first, last = (float(base) if base else float(s.iloc[0])), float(s.iloc[-1])
-    return {
+    extra: dict[str, Any] = {}
+    if volume is not None and not volume.dropna().empty:
+        v = volume[~volume.index.duplicated(keep="last")].reindex(s.index).fillna(0)
+        extra["volumes"] = [int(x) for x in v]
+    return {**extra,
         "symbol": symbol, "range": rng, "interval": interval,
         "points": [[pd.Timestamp(i).isoformat(), round(float(v), 6)] for i, v in s.items()],
         "first": first, "last": last, "change": last - first,
@@ -68,7 +73,10 @@ def _closes(symbols: list[str], rng: str) -> tuple[pd.DataFrame, dict[str, float
     to_y = {s: yahoo_symbol(s) for s in symbols}
     back = {v: k for k, v in to_y.items()}
     out, prev = _closes_yahoo(sorted(set(to_y.values())), rng)
+    vol = out.attrs.get("volume")
     out = out.rename(columns=back).dropna(axis=1, how="all")
+    if vol is not None:  # volume rides along in attrs so callers that only want closes are unchanged
+        out.attrs["volume"] = vol.rename(columns=back)
     return out, {back.get(k, k): v for k, v in prev.items()}
 
 
@@ -77,6 +85,7 @@ def _closes_yahoo(symbols: list[str], rng: str) -> tuple[pd.DataFrame, dict[str,
     df = yf.download(symbols, period=period, interval=interval, auto_adjust=True,
                      prepost=False, progress=False, threads=True)
     out = market._close_frame(df, symbols)
+    vol = market._close_frame(df, symbols, "Volume")
     prev: dict[str, float] = {}
     if rng == "1D" and not out.empty:  # keep only the latest session; measure from the prior close
         idx = pd.to_datetime(out.index)
@@ -87,6 +96,8 @@ def _closes_yahoo(symbols: list[str], rng: str) -> tuple[pd.DataFrame, dict[str,
         if not daily.empty:
             earlier = daily[[d.date() < last_day for d in pd.to_datetime(daily.index)]]
             prev = {s: float(earlier[s].dropna().iloc[-1]) for s in earlier.columns if not earlier[s].dropna().empty}
+    if not vol.empty and not out.empty:
+        out.attrs["volume"] = vol.reindex(out.index)
     return out, prev
 
 
@@ -96,7 +107,9 @@ def ticker_series(symbol: str, rng: str) -> dict[str, Any]:
         df, prev = _closes([symbol], rng)
         if df.empty or symbol not in df.columns:
             return _summary(symbol, rng, interval, pd.Series(dtype=float), "Yahoo returned no data.")
-        return _summary(symbol, rng, interval, df[symbol], base=prev.get(symbol))
+        vol = df.attrs.get("volume")
+        v = vol[symbol] if vol is not None and symbol in vol.columns else None
+        return _summary(symbol, rng, interval, df[symbol], base=prev.get(symbol), volume=v)
     return _cached((symbol, rng), ttl, build)
 
 

@@ -39,10 +39,11 @@ function cmpBar(sym, key) {
     ${list.length < 3 ? `<input class="cmpin" data-suggest="cmp" placeholder="vs ticker or name" title="Compare with another ticker: type a ticker or a company name">${list.includes("SPY") || sym === "SPY" ? "" : '<button class="cmpq" data-cmpadd="SPY" title="Compare with the S&P 500">vs SPY</button>'}` : ""}</span>`;
 }
 
-/** Chart placeholder. sym = ticker, BOOK or FRED:<label>. key = where the chosen range is remembered. */
-function chartSlot(sym, key, h = 200, def = "1Y") {
+/** Chart placeholder. sym = ticker, BOOK or FRED:<label>. key = where the chosen range is remembered.
+    vol = draw volume bars under the line when the data has them (GP window and Launchpad GP). */
+function chartSlot(sym, key, h = 200, def = "1Y", vol = false) {
   const r = lsGet("rng:" + key) || def;
-  return `<div class="chart" data-sym="${esc(sym)}" data-key="${esc(key)}" data-h="${h}" data-rng="${r}">
+  return `<div class="chart" data-sym="${esc(sym)}" data-key="${esc(key)}" data-h="${h}" data-rng="${r}"${vol ? ' data-vol="1"' : ""}>
     <div class="rbar">${RANGES.map((x) => `<button data-r="${x}" class="${x === r ? "on" : ""}">${x}</button>`).join("")}${cmpBar(sym, key)}<span class="chg"></span></div>
     <div class="cplot" style="height:${h}px"><span class="dim">loading...</span></div><div class="cnote"></div></div>`;
 }
@@ -96,7 +97,10 @@ function drawSeries(el, d, comps = []) {
     t1 = Math.max(ts.at(-1), t0 + (session ? 390 : 1440) * 60e3);
   }
   const xs = rng === "1D" ? ts.map((t) => ((t - t0) / (t1 - t0 || 1)) * (w - padR)) : vals.map((_, i) => (i / (vals.length - 1)) * (w - padR));
-  const X = (i) => xs[i], Y = (v) => h - 16 - ((v - lo) / r) * (h - 26);
+  // Volume: bars in the bottom fifth, under the price area (only where asked for and the source has volume).
+  const vols = el.dataset.vol === "1" && Array.isArray(d.volumes) && d.volumes.length === pts.length && d.volumes.some((x) => x > 0) ? d.volumes : null;
+  const vh = vols ? Math.round((h - 26) * 0.2) : 0, bot = h - 16 - (vols ? vh + 4 : 0);
+  const X = (i) => xs[i], Y = (v) => bot - ((v - lo) / r) * (bot - 10);
   const c = vals.at(-1) >= (base ?? vals[0]) ? "var(--pos)" : "var(--neg)";
   const line = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
   const grid = [lo, lo + r / 2, hi].map((v) => `<line x1="0" x2="${w - padR}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1f1f1f"/><text x="${w - padR + 4}" y="${Y(v) + 4}" fill="#8a8a8a" font-size="10">${n(v)}</text>`).join("");
@@ -109,7 +113,8 @@ function drawSeries(el, d, comps = []) {
   const nowX = rng === "1D" && Date.now() < t1 && Date.now() > t0 ? ((Date.now() - t0) / (t1 - t0)) * (w - padR) : null;
   const baseLine = base != null ? `<line x1="0" x2="${w - padR}" y1="${Y(base)}" y2="${Y(base)}" stroke="#555" stroke-dasharray="3 3"/>` : "";
   plot.innerHTML = `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${grid}${baseLine}
-    <polygon points="0,${h - 16} ${line} ${X(vals.length - 1)},${h - 16}" fill="${c}" opacity=".08"/>
+    ${vols ? volBars(vols, vals, xs, h - 16, vh) : ""}
+    <polygon points="0,${bot} ${line} ${X(vals.length - 1)},${bot}" fill="${c}" opacity=".08"/>
     <polyline points="${line}" fill="none" stroke="${c}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>${ticks}
     ${nowX != null ? `<line x1="${nowX}" x2="${nowX}" y1="0" y2="${h - 16}" stroke="#333" stroke-dasharray="1 3"/>` : ""}
     <line class="xh" x1="0" x2="0" y1="0" y2="${h - 16}" stroke="#777" visibility="hidden"/>
@@ -156,11 +161,25 @@ function drawSeries(el, d, comps = []) {
     hov.hidden = false;
     const dv = vals[i] - vs, u = el.dataset.unit;
     const rel = u === "bp" ? `${dv > 0 ? "+" : ""}${n(dv * 100, 0)} bp` : u === "pts" ? `${dv > 0 ? "+" : ""}${n(dv)}` : spct(vals[i] / vs - 1);
-    hov.innerHTML = `${esc(fmtT(pts[i][0], rng))}  <b>${n(vals[i])}</b>  <span class="${cls(dv)}">${rel}</span>`;
+    hov.innerHTML = `${esc(fmtT(pts[i][0], rng))}  <b>${n(vals[i])}</b>  <span class="${cls(dv)}">${rel}</span>${vols ? `  <span class="dim">V</span> ${fmtVol(vols[i])}` : ""}`;
     hov.style.left = Math.min(b.width - 150, (X(i) / w) * b.width + 8) + "px";
   };
   svg.onmouseleave = () => { hov.hidden = true; xh.setAttribute("visibility", "hidden"); };
 }
+
+/** Volume bars along the bottom: green when the bar closed up on the one before, red when down. */
+function volBars(vols, vals, xs, base, vh) {
+  const mx = Math.max(...vols) || 1, nb = vols.length;
+  const bw = Math.max(0.6, ((xs[nb - 1] - xs[0]) / Math.max(1, nb - 1)) * 0.7);
+  let out = "";
+  for (let i = 0; i < nb; i++) {
+    if (!vols[i]) continue;
+    const bh = Math.max(0.5, (vols[i] / mx) * vh), up = i === 0 || vals[i] >= vals[i - 1];
+    out += `<rect x="${(xs[i] - bw / 2).toFixed(1)}" y="${(base - bh).toFixed(1)}" width="${bw.toFixed(2)}" height="${bh.toFixed(1)}" fill="${up ? "var(--pos)" : "var(--neg)"}" opacity=".35"/>`;
+  }
+  return out;
+}
+const fmtVol = (v) => (v >= 1e9 ? n(v / 1e9, 2) + "B" : v >= 1e6 ? n(v / 1e6, 2) + "M" : v >= 1e3 ? n(v / 1e3, 1) + "K" : String(v));
 
 /** Compare mode: every line as % change from the first point of the range, so the gap is relative performance. */
 function drawCompare(el, pts, comps) {
